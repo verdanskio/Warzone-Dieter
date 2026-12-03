@@ -1,0 +1,12 @@
+<!doctype html><html lang="nl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dieter · Browserport</title>
+<style>html{color-scheme:dark;font:1rem/1.6 system-ui;background:#17191b;color:#eee}main{max-width:42rem;margin:12vh auto;padding:1.5rem}h1{font-size:2.4rem;line-height:1.1}a{color:#aaccee}</style>
+<main><h1>Dieter browserport</h1><p>Ontwikkelversie. Verdansk is nog niet speelbaar in de browser.</p><p id="status" role="status">WebAssembly wordt geladen…</p><p>Build <code>BUILD_REVISION</code> · <a href="https://github.com/verdanskio/Warzone-Dieter">Broncode</a></p></main>
+<script type="module">
+import {verifyMemory} from './verify.mjs';
+const status=document.querySelector('#status');
+try {
+ const response=await fetch('./memory.wasm'); if (!response.ok) throw new Error(`HTTP ${response.status}`);
+ const {instance}=await WebAssembly.instantiate(await response.arrayBuffer()); verifyMemory(instance.exports);
+ status.textContent='De WebAssembly-test voor 64-bits geheugenadressen is geslaagd op dit apparaat.';
+} catch(error) { status.textContent=`De browsertest is mislukt: ${error.message}`; }
+</script></html>

@@ -1,0 +1,38 @@
+name: Browser preview
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: browser-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get -qq update && sudo apt-get -qq install -y clang lld
+      - name: Build and verify browser runtime
+        run: |
+          mkdir site
+          clang --target=wasm32 -nostdlib -O2 -Wl,--no-entry -Wl,--export=guest_offset browser/memory.c -o site/memory.wasm
+          cp browser/verify.mjs site/
+          sed "s/BUILD_REVISION/${GITHUB_SHA:0:7}/" browser/index.html > site/index.html
+          node --input-type=module -e "import fs from 'node:fs'; import {verifyMemory} from './site/verify.mjs'; const {instance}=await WebAssembly.instantiate(fs.readFileSync('site/memory.wasm'));verifyMemory(instance.exports)"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v4
